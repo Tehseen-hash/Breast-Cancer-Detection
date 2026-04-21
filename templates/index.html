@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BreastAI Diagnostics — Breast Cancer Detection & Diet Recommendation</title>
+  <meta name="description" content="AI-powered breast cancer detection and personalized diet recommendation system. Upload a histopathology image for instant classification and stage-specific meal planning." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+  <!-- ─── Animated Background ─── -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ─── Header ─── -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">
+          <i class="fas fa-dna"></i>
+        </div>
+        <div class="logo-text">
+          <span class="logo-title">BreastAI</span>
+          <span class="logo-sub">Diagnostics</span>
+        </div>
+      </div>
+      <nav class="nav-pills">
+        <a href="#upload-section" class="nav-pill active" id="nav-diagnose">Diagnose</a>
+        <a href="#results-section" class="nav-pill" id="nav-results">Results</a>
+        <a href="#diet-section" class="nav-pill" id="nav-diet">Diet Plan</a>
+      </nav>
+      <div class="header-badge">
+        <i class="fas fa-shield-halved"></i> AI Assisted Only
+      </div>
+    </div>
+  </header>
+
+  <!-- ─── Hero / Disclaimer ─── -->
+  <section class="hero">
+    <div class="container">
+      <div class="disclaimer-banner">
+        <i class="fas fa-triangle-exclamation"></i>
+        <span><strong>Medical Disclaimer:</strong> This system is for <strong>assistive purposes only</strong> and does not replace professional medical diagnosis. Always consult a qualified oncologist or physician for medical decisions.</span>
+      </div>
+
+      <div class="hero-content">
+        <h1 class="hero-title">
+          AI-Powered <span class="gradient-text">Breast Cancer</span><br />
+          Detection System
+        </h1>
+        <p class="hero-subtitle">
+          Upload a histopathology image for instant CNN-based tumor classification,
+          cancer stage prediction, and personalized diet recommendations.
+        </p>
+        <div class="hero-stats">
+          <div class="stat">
+            <span class="stat-num">≥85%</span>
+            <span class="stat-label">Accuracy</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat">
+            <span class="stat-num">2</span>
+            <span class="stat-label">CNN Models</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat">
+            <span class="stat-num">4</span>
+            <span class="stat-label">Stage Plans</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Upload Section ─── -->
+  <section class="section" id="upload-section">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-tag"><i class="fas fa-microscope"></i> Step 1</div>
+        <h2 class="section-title">Upload Histopathology Image</h2>
+        <p class="section-desc">Drag & drop or click to upload a breast tissue scan (PNG, JPG, BMP supported)</p>
+      </div>
+
+      <div class="upload-card glass-card">
+        <div class="upload-zone" id="dropZone">
+          <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.bmp,.tiff,.tif" hidden />
+
+          <div class="upload-idle" id="uploadIdle">
+            <div class="upload-icon-ring">
+              <i class="fas fa-cloud-arrow-up upload-icon"></i>
+            </div>
+            <p class="upload-title">Drop your image here</p>
+            <p class="upload-hint">or <span class="upload-link" id="browseBtn">browse from your computer</span></p>
+            <div class="upload-formats">
+              <span class="format-tag">PNG</span>
+              <span class="format-tag">JPG</span>
+              <span class="format-tag">BMP</span>
+              <span class="format-tag">TIFF</span>
+            </div>
+          </div>
+
+          <div class="upload-preview" id="uploadPreview" style="display:none">
+            <div class="preview-img-wrap">
+              <img id="previewImg" src="" alt="Preview" />
+              <button class="preview-remove" id="removeImg" title="Remove image">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <div class="preview-info">
+              <p class="preview-filename" id="previewFilename"></p>
+              <p class="preview-size" id="previewSize"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="upload-actions">
+          <button class="btn-analyze" id="analyzeBtn" disabled>
+            <i class="fas fa-brain"></i>
+            <span id="analyzeBtnText">Analyze Image</span>
+            <div class="btn-shimmer"></div>
+          </button>
+          <p class="analyze-note">
+            <i class="fas fa-clock"></i> Analysis takes 2–5 seconds
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Loading Overlay ─── -->
+  <div class="loading-overlay" id="loadingOverlay" style="display:none">
+    <div class="loading-card">
+      <div class="loading-spinner">
+        <div class="spinner-ring"></div>
+        <div class="spinner-dna"><i class="fas fa-dna"></i></div>
+      </div>
+      <p class="loading-title">Analyzing Image...</p>
+      <p class="loading-sub" id="loadingMsg">Running CNN inference</p>
+      <div class="loading-steps">
+        <div class="loading-step active" id="step1"><i class="fas fa-image"></i> Preprocessing</div>
+        <div class="loading-step" id="step2"><i class="fas fa-microchip"></i> Binary Classification</div>
+        <div class="loading-step" id="step3"><i class="fas fa-chart-bar"></i> Stage Prediction</div>
+        <div class="loading-step" id="step4"><i class="fas fa-utensils"></i> Diet Planning</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Results Section ─── -->
+  <section class="section" id="results-section" style="display:none">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-tag"><i class="fas fa-chart-pie"></i> Step 2</div>
+        <h2 class="section-title">Diagnosis Results</h2>
+      </div>
+
+      <!-- Demo Mode Banner -->
+      <div class="demo-banner" id="demoBanner" style="display:none">
+        <i class="fas fa-flask"></i>
+        <span><strong>Demo Mode:</strong> Models not yet trained. Showing sample results. Run <code>python train.py</code> to train the CNN.</span>
+      </div>
+
+      <div class="results-grid">
+        <!-- Classification Card -->
+        <div class="result-card glass-card" id="classificationCard">
+          <div class="result-card-header">
+            <i class="fas fa-microscope"></i> Tumor Classification
+          </div>
+          <div class="classification-display">
+            <div class="confidence-ring-wrap">
+              <svg class="confidence-ring" viewBox="0 0 120 120" id="confidenceRingSvg">
+                <circle class="ring-bg"    cx="60" cy="60" r="52" />
+                <circle class="ring-fill"  cx="60" cy="60" r="52" id="ringFill" />
+              </svg>
+              <div class="ring-inner">
+                <span class="ring-percent" id="confidencePercent">—</span>
+                <span class="ring-label">confidence</span>
+              </div>
+            </div>
+            <div class="classification-info">
+              <div class="classification-badge" id="classificationBadge">—</div>
+              <p class="classification-sub" id="classificationSub"></p>
+              <div class="probability-bars" id="probabilityBars"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage Card -->
+        <div class="result-card glass-card" id="stageCard" style="display:none">
+          <div class="result-card-header">
+            <i class="fas fa-layer-group"></i> Cancer Stage Prediction
+          </div>
+          <div class="stage-display">
+            <div class="stage-badge" id="stageBadge">Stage —</div>
+            <div class="stage-bars" id="stageBars"></div>
+            <div class="stage-note">
+              <i class="fas fa-info-circle"></i>
+              Stage estimated from histological tumor sub-type (clinical proxy)
+            </div>
+          </div>
+        </div>
+
+        <!-- Image Preview Card -->
+        <div class="result-card glass-card result-image-card">
+          <div class="result-card-header">
+            <i class="fas fa-image"></i> Uploaded Image
+          </div>
+          <div class="result-image-wrap">
+            <img id="resultImg" src="" alt="Analyzed Slide" />
+            <div class="result-img-overlay" id="resultImgOverlay"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- New Analysis button -->
+      <div class="results-actions">
+        <button class="btn-secondary" id="newAnalysisBtn">
+          <i class="fas fa-rotate-left"></i> New Analysis
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Diet Section ─── -->
+  <section class="section" id="diet-section" style="display:none">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-tag"><i class="fas fa-utensils"></i> Step 3</div>
+        <h2 class="section-title">Personalized Diet Recommendation</h2>
+        <p class="section-desc" id="dietIntro"></p>
+      </div>
+
+      <!-- Diet Overview -->
+      <div class="diet-overview glass-card" id="dietOverview">
+        <div class="diet-stage-badge" id="dietStageBadge"></div>
+        <div class="diet-theme" id="dietTheme"></div>
+        <p class="diet-desc" id="dietDesc"></p>
+        <div class="diet-avoid" id="dietAvoid"></div>
+        <div class="diet-hydration" id="dietHydration"></div>
+      </div>
+
+      <!-- Meal Cards -->
+      <div class="meals-grid" id="mealsGrid">
+        <!-- Injected by JS -->
+      </div>
+
+      <!-- Supplements -->
+      <div class="supplements-card glass-card" id="supplementsCard">
+        <h3 class="supp-title"><i class="fas fa-pills"></i> Recommended Supplements</h3>
+        <div class="supp-list" id="suppList"></div>
+      </div>
+
+      <!-- Print/Download button -->
+      <div class="diet-actions">
+        <button class="btn-primary" onclick="window.print()">
+          <i class="fas fa-print"></i> Print Diet Plan
+        </button>
+        <button class="btn-secondary" id="shareDietBtn">
+          <i class="fas fa-share-nodes"></i> Copy Summary
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Footer ─── -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="logo">
+            <div class="logo-icon small"><i class="fas fa-dna"></i></div>
+            <div class="logo-text">
+              <span class="logo-title">BreastAI</span>
+              <span class="logo-sub">Diagnostics</span>
+            </div>
+          </div>
+          <p class="footer-desc">An AI-assisted diagnostic tool for breast cancer classification using deep learning on histopathology images.</p>
+        </div>
+        <div class="footer-info">
+          <h4>Technology Stack</h4>
+          <ul>
+            <li><i class="fab fa-python"></i> Python & PyTorch</li>
+            <li><i class="fas fa-network-wired"></i> MobileNetV2 (torchvision)</li>
+            <li><i class="fas fa-database"></i> BreaKHis Dataset</li>
+            <li><i class="fab fa-python"></i> Flask Web Framework</li>
+          </ul>
+        </div>
+        <div class="footer-info">
+          <h4>Research Reference</h4>
+          <p class="footer-desc">Based on the BreaKHis v1 dataset — 7,909 histopathological images of benign and malignant breast tumors at 4 magnification levels.</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>⚠️ This tool is for <strong>research and educational purposes only</strong>. It is NOT a medical device and should not be used for clinical decision-making without professional oversight.</p>
+        <p class="footer-copy">© 2025 BreastAI Diagnostics. Built with PyTorch & Flask.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/js/main.js"></script>
+</body>
+</html>
