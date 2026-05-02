@@ -149,8 +149,13 @@ async function runAnalysis() {
     await tickStep(3, 600, 'Predicting cancer stage...');
 
     if (!response.ok) {
-      const err = await response.json();
-      throw new Error(err.error || 'Server error');
+      const contentType = response.headers.get("content-type");
+      if (contentType && contentType.indexOf("application/json") !== -1) {
+        const err = await response.json();
+        throw new Error(err.error || 'Server error');
+      } else {
+        throw new Error('Server crashed or returned an invalid response (e.g., out of memory on host).');
+      }
     }
 
     const result = await response.json();

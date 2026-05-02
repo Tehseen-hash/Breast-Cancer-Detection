@@ -38,6 +38,8 @@ ALLOWED_EXT = {'png', 'jpg', 'jpeg', 'bmp', 'tiff', 'tif'}
 
 def _get_device():
     import torch
+    # Limit threads to prevent PaaS (like PythonAnywhere) from killing the process due to thread/memory limits
+    torch.set_num_threads(1)
     return torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 
@@ -120,74 +122,79 @@ def predict():
     import torch
     from diet_recommender import get_diet_plan
 
-    if 'image' not in request.files:
-        return jsonify({'error': 'No image file provided'}), 400
+    try:
+        if 'image' not in request.files:
+            return jsonify({'error': 'No image file provided'}), 400
 
-    file = request.files['image']
-    if not file.filename or not allowed_file(file.filename):
-        return jsonify({'error': 'Invalid or unsupported file type'}), 400
+        file = request.files['image']
+        if not file.filename or not allowed_file(file.filename):
+            return jsonify({'error': 'Invalid or unsupported file type'}), 400
 
-    image_bytes = file.read()
+        image_bytes = file.read()
 
-    # Save upload
-    ext      = file.filename.rsplit('.', 1)[1].lower()
-    filename = f"{uuid.uuid4().hex}.{ext}"
-    with open(UPLOAD_DIR / filename, 'wb') as f:
-        f.write(image_bytes)
+        # Save upload
+        ext      = file.filename.rsplit('.', 1)[1].lower()
+        filename = f"{uuid.uuid4().hex}.{ext}"
+        with open(UPLOAD_DIR / filename, 'wb') as f:
+            f.write(image_bytes)
 
-    binary_model, stage_model = get_models()
+        binary_model, stage_model = get_models()
 
-    if binary_model is None:
-        return demo_prediction(filename)
+        if binary_model is None:
+            return demo_prediction(filename)
 
-    device = _get_device()
-    img_tensor = preprocess_image(image_bytes).to(device)
+        device = _get_device()
+        img_tensor = preprocess_image(image_bytes).to(device)
 
-    # ── Binary prediction
-    with torch.no_grad():
-        binary_out   = binary_model(img_tensor)                    # (1, 2)
-        binary_probs = torch.softmax(binary_out, dim=1)[0]         # [p_benign, p_malignant]
-
-    p_benign    = float(binary_probs[0])
-    p_malignant = float(binary_probs[1])
-    is_malignant = p_malignant >= 0.5
-    classification = "Malignant" if is_malignant else "Benign"
-    confidence = round((p_malignant if is_malignant else p_benign) * 100, 1)
-
-    result = {
-        'classification':   classification,
-        'confidence':       confidence,
-        'is_malignant':     is_malignant,
-        'image_path':       f'/static/uploads/{filename}',
-        'benign_prob':      round(p_benign * 100, 1),
-        'malignant_prob':   round(p_malignant * 100, 1),
-        'stage':            None,
-        'stage_confidence': None,
-        'all_stage_probs':  None,
-        'diet':             None,
-    }
-
-    # ── Stage prediction (malignant only)
-    if is_malignant and stage_model is not None:
+        # ── Binary prediction
         with torch.no_grad():
-            stage_out   = stage_model(img_tensor)
-            stage_probs = torch.softmax(stage_out, dim=1)[0]
+            binary_out   = binary_model(img_tensor)                    # (1, 2)
+            binary_probs = torch.softmax(binary_out, dim=1)[0]         # [p_benign, p_malignant]
 
-        stage_idx  = int(torch.argmax(stage_probs).item())
-        stage_conf = float(stage_probs[stage_idx]) * 100
-        stage_name = STAGE_NAMES[stage_idx] if stage_idx < len(STAGE_NAMES) else "Stage II"
+        p_benign    = float(binary_probs[0])
+        p_malignant = float(binary_probs[1])
+        is_malignant = p_malignant >= 0.5
+        classification = "Malignant" if is_malignant else "Benign"
+        confidence = round((p_malignant if is_malignant else p_benign) * 100, 1)
 
-        all_probs = [round(float(p) * 100, 1) for p in stage_probs]
+        result = {
+            'classification':   classification,
+            'confidence':       confidence,
+            'is_malignant':     is_malignant,
+            'image_path':       f'/static/uploads/{filename}',
+            'benign_prob':      round(p_benign * 100, 1),
+            'malignant_prob':   round(p_malignant * 100, 1),
+            'stage':            None,
+            'stage_confidence': None,
+            'all_stage_probs':  None,
+            'diet':             None,
+        }
 
-        result['stage']            = stage_name
-        result['stage_confidence'] = round(stage_conf, 1)
-        result['stage_index']      = stage_idx
-        result['all_stage_probs']  = all_probs
+        # ── Stage prediction (malignant only)
+        if is_malignant and stage_model is not None:
+            with torch.no_grad():
+                stage_out   = stage_model(img_tensor)
+                stage_probs = torch.softmax(stage_out, dim=1)[0]
 
-        diet = get_diet_plan(stage_name)
-        result['diet'] = _format_diet(diet)
+            stage_idx  = int(torch.argmax(stage_probs).item())
+            stage_conf = float(stage_probs[stage_idx]) * 100
+            stage_name = STAGE_NAMES[stage_idx] if stage_idx < len(STAGE_NAMES) else "Stage II"
 
-    return jsonify(result)
+            all_probs = [round(float(p) * 100, 1) for p in stage_probs]
+
+            result['stage']            = stage_name
+            result['stage_confidence'] = round(stage_conf, 1)
+            result['stage_index']      = stage_idx
+            result['all_stage_probs']  = all_probs
+
+            diet = get_diet_plan(stage_name)
+            result['diet'] = _format_diet(diet)
+
+        return jsonify(result)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': f"Internal server error: {str(e)}"}), 500
 
 
 def _format_diet(diet):
