@@ -14,6 +14,89 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
   <link rel="stylesheet" href="/static/css/style.css" />
+
+  <!-- Mobile Responsive Styles -->
+  <style>
+    @media (max-width: 768px) {
+      .header-inner {
+        flex-direction: column;
+        gap: 12px;
+        padding: 0 16px;
+      }
+      .nav-pills {
+        margin-left: 0;
+        justify-content: center;
+        width: 100%;
+      }
+      
+      .hero {
+        padding: 40px 0 20px;
+      }
+      .hero-stats {
+        padding: 16px 20px;
+        gap: 16px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      
+      .upload-card {
+        padding: 24px 16px;
+      }
+      .upload-preview {
+        flex-direction: column;
+        padding: 16px;
+        text-align: center;
+      }
+      .preview-img-wrap {
+        width: 140px;
+        height: 140px;
+      }
+      
+      .loading-card {
+        padding: 32px 24px;
+      }
+      
+      .result-card {
+        padding: 20px;
+      }
+      .classification-display {
+        flex-direction: column;
+        text-align: center;
+      }
+      .confidence-ring-wrap {
+        margin: 0 auto;
+      }
+      .probability-bars {
+        text-align: left;
+      }
+      
+      .diet-overview {
+        padding: 24px 16px;
+      }
+      .meal-card {
+        padding: 20px;
+      }
+      .supplements-card {
+        padding: 20px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .hero-title {
+        font-size: 1.8rem;
+      }
+      .stat-divider {
+        display: none;
+      }
+      .logo-title {
+        font-size: 16px;
+      }
+      .nav-pill {
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+    }
+  </style>
 </head>
 <body>
 
@@ -41,9 +124,9 @@
         <a href="#results-section" class="nav-pill" id="nav-results">Results</a>
         <a href="#diet-section" class="nav-pill" id="nav-diet">Diet Plan</a>
       </nav>
-      <div class="header-badge">
+      <!-- <div class="header-badge">
         <i class="fas fa-shield-halved"></i> AI Assisted Only
-      </div>
+      </div> -->
     </div>
   </header>
 
